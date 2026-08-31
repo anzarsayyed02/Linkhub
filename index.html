@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LinkHub — Your Link-in-Bio Builder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236366f1'/%3E%3Ctext x='32' y='44' font-size='36' font-weight='800' font-family='Arial' fill='white' text-anchor='middle'%3EL%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#f4f5f7; --panel:#ffffff; --ink:#111827; --muted:#6b7280;
+    --line:#e5e7eb; --accent:#4f46e5; --accent-soft:#eef2ff;
+    --good:#059669; --bad:#dc2626; --radius:14px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    background:var(--bg); color:var(--ink); overflow:auto;
+  }
+  .app{display:block; width:100%; min-height:100vh;}
+
+  /* ---------- DASHBOARD ---------- */
+  .dashboard-page{
+    width:100%; min-height:100vh; background:var(--bg);
+  }
+  .dashboard-content{
+    width:100%; max-width:1400px; margin:0 auto; padding:32px 24px 40px;
+  }
+  .dashboard-panel{
+    width:100%; min-width:0; background:linear-gradient(180deg,#f9fafb 0%,#ffffff 100%);
+    border:1px solid var(--line); border-radius:20px; display:flex; flex-direction:column; padding:24px 22px 18px; overflow:hidden; min-height:calc(100vh - 72px);
+    box-shadow:0 12px 28px rgba(15,23,42,.04);
+  }
+  .dashboard-header{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px;}
+  .brand-wrap{display:flex; align-items:flex-start; gap:10px; flex-direction:column;}
+  .brand-wrap .brand-line{display:flex; align-items:center; gap:10px;}
+  .brand-wrap .brand-line .logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#ec4899);display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;}
+  .brand-wrap .brand-line h1{font-size:18px;font-weight:800;letter-spacing:-.02em;}
+  .brand-wrap .subhead{font-size:13px; color:var(--muted); font-weight:600; margin-top:2px;}
+  .dashboard-header-copy{margin:12px 0 16px; font-size:13px; color:var(--muted); line-height:1.5;}
+  .dashboard-stats-grid{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; margin-bottom:18px;}
+  .stat-card{background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px;}
+  .stat-label{font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:700; margin-bottom:8px;}
+  .stat-value{font-size:30px; font-weight:800; letter-spacing:-.04em;}
+  .dashboard-toolbar{display:flex; gap:10px; align-items:center; margin-bottom:16px; flex-wrap:wrap;}
+  .dashboard-search{flex:1 1 220px; position:relative;}
+  .dashboard-search input{
+    width:100%; padding:11px 14px 11px 38px; border-radius:10px; border:1px solid var(--line); font-size:14px; background:#fff; color:var(--ink); box-shadow:inset 0 1px 2px rgba(15,23,42,.02);
+  }
+  .dashboard-search::before{content:"🔍"; position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:14px;}
+  .dashboard-filter, .dashboard-sort{min-width:140px;}
+  .dashboard-filter select, .dashboard-sort select{
+    width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; font-size:14px; color:var(--ink); box-shadow:inset 0 1px 2px rgba(15,23,42,.02);
+  }
+  .employee-list{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; margin-top:4px; align-content:start;}
+  .employee-card{
+    border:1px solid var(--line); border-radius:16px; background:#fff; padding:14px; display:flex; flex-direction:column; gap:12px; min-height:228px; transition:transform .15s ease, box-shadow .15s ease; box-shadow:0 1px 2px rgba(16,24,40,.02);
+  }
+  .employee-card:hover{transform:translateY(-1px); box-shadow:0 10px 24px rgba(15,23,42,.08);}
+  .employee-card-top{display:flex; align-items:center; justify-content:center;}
+  .employee-avatar{
+    width:72px; height:72px; border-radius:16px; background:#e5e7eb; overflow:hidden; display:grid; place-items:center; color:#9ca3af; font-size:32px; flex-shrink:0; border:1px solid var(--line);
+  }
+  .employee-avatar img{width:100%; height:100%; object-fit:cover;}
+  .employee-body{display:flex; flex-direction:column; gap:8px; min-width:0;}
+  .employee-body h3{font-size:18px; font-weight:800; letter-spacing:-.02em; margin:0; word-break:break-word;}
+  .employee-body .bio{font-size:13px; color:var(--muted); line-height:1.45; min-height:42px; word-break:break-word; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .status-badge{display:inline-flex; align-items:center; gap:6px; width:fit-content; padding:5px 9px; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:.02em;}
+  .status-badge.published{background:#ecfdf5; color:#047857;}
+  .status-badge.draft{background:#f3f4f6; color:#374151;}
+  .status-dot{display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor;}
+  .employee-slug{font-size:12px; color:var(--muted); font-weight:600; word-break:break-word;}
+  .employee-date{font-size:11px; color:var(--muted); font-weight:600;}
+  .employee-actions{display:flex; flex-wrap:wrap; gap:6px; margin-top:auto;}
+  .employee-actions .btn{flex:1 1 calc(50% - 6px); min-width:0;}
+  .employee-empty{
+    border:1px dashed var(--line); border-radius:18px; background:linear-gradient(180deg,#fafafa,#fff); padding:28px 20px; text-align:center; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:8px;
+  }
+  .employee-empty .empty-emoji{font-size:32px;}
+  .employee-empty h3{font-size:22px; letter-spacing:-.03em; color:var(--ink);}
+  .employee-empty p{font-size:14px; max-width:300px; line-height:1.5;}
+  .create-btn{display:inline-flex; align-items:center; justify-content:center; gap:6px;}
+
+  /* ---------- EDITOR PANEL ---------- */
+  .editor{
+    flex:0 1 640px; min-width:460px;
+    display:flex; flex-direction:column;
+    background:var(--panel); border-right:1px solid var(--line);
+  }
+  .editor-head{padding:20px 28px 0;}
+  .editor-body{flex:1; overflow-y:auto; padding:8px 28px 20px;}
+  .editor-foot{
+    padding:14px 28px; border-top:1px solid var(--line); background:#fff;
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand .logo{
+    width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#ec4899);
+    display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;
+  }
+  .brand h1{font-size:18px;font-weight:800;letter-spacing:-.02em;}
+
+  /* stepper */
+  .stepper{display:flex; margin:18px 0 10px; gap:4px;}
+  .step-tab{
+    flex:1; border:none; background:none; padding:8px 4px 10px; cursor:pointer;
+    border-bottom:3px solid var(--line); text-align:center; transition:border-color .2s;
+  }
+  .step-tab .num{
+    display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%;
+    background:var(--line); color:var(--muted); font-size:11.5px; font-weight:800; margin-bottom:4px;
+  }
+  .step-tab .lbl{display:block; font-size:11.5px; font-weight:700; color:var(--muted);}
+  .step-tab.active{border-bottom-color:var(--accent);}
+  .step-tab.active .num{background:var(--accent); color:#fff;}
+  .step-tab.active .lbl{color:var(--accent);}
+  .step-tab.done .num{background:#d1fae5; color:var(--good);}
+
+  .step-panel{display:none; animation:fadeIn .25s ease;}
+  .step-panel.active{display:block;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+
+  .step-title{font-size:20px; font-weight:800; letter-spacing:-.02em; margin:14px 0 4px;}
+  .step-sub{font-size:13.5px; color:var(--muted); margin-bottom:18px; line-height:1.5;}
+
+  section.card{
+    border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px; margin-bottom:16px; background:#fff;
+  }
+  label.f{display:block; font-size:12px; font-weight:600; color:var(--muted); margin:12px 0 4px;}
+  label.f:first-child{margin-top:0;}
+  input[type=text],input[type=url],textarea,select{
+    width:100%; padding:9px 12px; border:1px solid var(--line); border-radius:9px;
+    font-size:14px; font-family:inherit; background:#fff; color:var(--ink);
+  }
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--accent); outline-offset:-1px; border-color:transparent;}
+  textarea{resize:vertical; min-height:54px;}
+
+  button{font-family:inherit; cursor:pointer;}
+  .btn{
+    padding:9px 16px; border-radius:9px; border:1px solid var(--line);
+    background:#fff; font-size:13.5px; font-weight:600; color:var(--ink);
+    transition:background .15s;
+  }
+  .btn:hover{background:#f3f4f6;}
+  .btn.primary{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .btn.primary:hover{background:#4338ca;}
+  .btn.big{padding:12px 22px; font-size:15px; border-radius:11px;}
+  .btn.small{padding:5px 10px; font-size:12px;}
+  .btn.danger{color:var(--bad);}
+  .btn.danger:hover{background:#fef2f2;}
+  .btn:disabled{opacity:.4; cursor:default;}
+
+  /* avatar picker */
+  .avatar-row{display:flex; align-items:center; gap:14px;}
+  .avatar-preview{
+    width:72px;height:72px;border-radius:50%;background:#e5e7eb;
+    border:1px solid var(--line); flex-shrink:0; cursor:pointer;
+    display:grid;place-items:center;font-size:26px;color:#9ca3af;overflow:hidden;
+  }
+  .avatar-preview img{width:100%;height:100%;object-fit:cover;}
+
+  /* link items */
+  .link-item{
+    border:1px solid var(--line); border-radius:12px; padding:14px;
+    margin-bottom:12px; background:#fff;
+  }
+  .link-item.dragging{opacity:.4;}
+  .link-item.header-item{background:#f9fafb;}
+  .li-top{display:flex; align-items:center; gap:8px; margin-bottom:10px;}
+  .type-badge{
+    font-size:10.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase;
+    padding:3px 8px; border-radius:6px; background:var(--accent-soft); color:var(--accent);
+  }
+  .type-badge.loc{background:#ecfdf5; color:#047857;}
+  .type-badge.file{background:#fff7ed; color:#c2410c;}
+  .type-badge.head{background:#f3f4f6; color:#6b7280;}
+  .drag-handle{cursor:grab; color:#d1d5db; font-size:17px; user-select:none; padding:0 4px;}
+  .drag-handle:hover{color:#9ca3af;}
+  .li-spacer{flex:1;}
+  .icon-btn{border:none;background:none;font-size:15px;padding:3px 6px;border-radius:6px;color:#9ca3af;}
+  .icon-btn:hover{background:#f3f4f6;color:var(--ink);}
+  .clicks-badge{font-size:11px;color:var(--muted);white-space:nowrap;}
+  .hidden-tag{font-size:10px;background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:5px;font-weight:700;}
+  .li-main{display:flex; gap:12px;}
+  .link-logo{
+    width:46px;height:46px;border-radius:10px;border:1px solid var(--line);
+    background:#f3f4f6; flex-shrink:0;
+    display:grid;place-items:center;font-size:19px;color:#9ca3af;cursor:pointer;overflow:hidden;
+    position:relative;
+  }
+  .link-logo img{width:100%;height:100%;object-fit:cover;}
+  .link-logo:hover::after{
+    content:"✎"; position:absolute; inset:0; background:rgba(0,0,0,.45);
+    color:#fff; display:grid; place-items:center; font-size:15px;
+  }
+  .link-fields{flex:1; min-width:0;}
+  .link-fields input, .link-fields textarea{margin-bottom:7px;}
+  .link-fields > :last-child{margin-bottom:0;}
+  .file-status{
+    font-size:12.5px; color:var(--muted); background:#f9fafb; border:1px dashed var(--line);
+    padding:8px 10px; border-radius:8px; display:flex; align-items:center; gap:8px;
+  }
+  .file-status b{color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+
+  /* add menu */
+  .add-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
+  .add-card{
+    border:1.5px dashed var(--line); border-radius:12px; background:#fff; padding:13px 14px;
+    text-align:left; transition:border-color .15s, background .15s;
+  }
+  .add-card:hover{border-color:var(--accent); background:var(--accent-soft);}
+  .add-card .t{font-weight:700; font-size:13.5px; display:block; margin-bottom:2px;}
+  .add-card .d{font-size:11.5px; color:var(--muted); line-height:1.4;}
+
+  /* theme grid */
+  .theme-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:10px;}
+  .theme-swatch{
+    height:64px; border-radius:10px; border:2px solid transparent; cursor:pointer;
+    position:relative; overflow:hidden; padding:0;
+  }
+  .theme-swatch.active{border-color:var(--accent); box-shadow:0 0 0 2px #c7d2fe;}
+  .theme-swatch span{
+    position:absolute; bottom:4px; left:6px; font-size:10px; font-weight:700;
+    color:rgba(255,255,255,.95); text-shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+  .opt-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;}
+  .chip{
+    padding:6px 13px; border-radius:999px; border:1px solid var(--line); background:#fff;
+    font-size:12.5px; font-weight:600; color:var(--muted);
+  }
+  .chip.active{background:var(--accent); color:#fff; border-color:var(--accent);}
+
+  /* socials */
+  .social-row{display:flex; gap:8px; margin-bottom:8px; align-items:center;}
+  .social-row select{flex:0 0 130px;}
+
+  .file-input{display:none;}
+
+  /* publish step */
+  .publish-hero{
+    text-align:center; padding:26px 18px; border:1px solid var(--line); border-radius:var(--radius);
+    background:linear-gradient(180deg,#fafaff, #fff); margin-bottom:16px;
+  }
+  .publish-hero .big-ico{font-size:38px; margin-bottom:8px;}
+  .steps-list{list-style:none; margin-top:14px;}
+  .steps-list li{
+    display:flex; gap:10px; font-size:13.5px; color:var(--muted); margin-bottom:10px; line-height:1.5; text-align:left;
+  }
+  .steps-list .n{
+    flex-shrink:0; width:20px;height:20px;border-radius:50%;background:var(--accent-soft);
+    color:var(--accent); font-size:11px; font-weight:800; display:grid; place-items:center; margin-top:1px;
+  }
+
+  /* ---------- PREVIEW PANEL ---------- */
+  .preview-wrap{
+    flex:1 1 auto; display:flex; flex-direction:column; align-items:center;
+    justify-content:flex-start; padding:18px 20px 28px; gap:12px; background:var(--bg); min-width:0;
+    width:100%;
+  }
+  .device-toggle{display:flex; gap:6px; background:#e5e7eb; padding:4px; border-radius:10px; margin-top:0;}
+  .device-toggle button{
+    border:none; background:none; padding:6px 16px; border-radius:8px; font-size:12.5px; font-weight:700; color:var(--muted);
+  }
+  .device-toggle button.active{background:#fff; color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.12);}
+  .stage{
+    flex:0 0 auto; width:100%; display:flex; align-items:flex-start; justify-content:center;
+    min-height:0; padding-top:4px;
+  }
+  .phone{
+    width:min(100%, 375px); height:min(72vh, 640px); max-height:720px;
+    border-radius:38px; border:10px solid #111; overflow:hidden;
+    box-shadow:0 24px 60px rgba(0,0,0,.25); background:#fff;
+  }
+  .phone iframe{width:100%;height:100%;border:none;}
+  .desktop-frame{
+    width:100%; max-width:960px; border-radius:12px; overflow:hidden;
+    box-shadow:0 24px 60px rgba(0,0,0,.25); border:1px solid #d1d5db; background:#fff;
+  }
+  .desktop-bar{
+    height:30px; background:#e9eaee; display:flex; align-items:center; gap:6px; padding:0 12px;
+  }
+  .desktop-bar i{width:10px;height:10px;border-radius:50%;background:#c8cad0;display:block;}
+  .desktop-bar i:nth-child(1){background:#f87171;} .desktop-bar i:nth-child(2){background:#fbbf24;} .desktop-bar i:nth-child(3){background:#34d399;}
+  .desktop-viewport{width:100%; overflow:hidden; position:relative;}
+  .desktop-viewport iframe{width:1280px; height:800px; border:none; transform-origin:0 0; position:absolute; top:0; left:0;}
+  .preview-note{font-size:12px;color:var(--muted);}
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(80px);
+    background:#111827; color:#fff; padding:11px 20px; border-radius:10px;
+    font-size:13.5px; font-weight:600; transition:transform .25s; z-index:99;
+    box-shadow:0 8px 24px rgba(0,0,0,.25); max-width:90vw; text-align:center;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0);}
+
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(15,23,42,.5); display:none; align-items:center; justify-content:center; padding:20px; z-index:120;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal{background:#fff; border:1px solid var(--line); border-radius:18px; box-shadow:0 22px 48px rgba(15,23,42,.18); width:min(420px, 100%); overflow:hidden;}
+  .modal-body{padding:22px 22px 18px;}
+  .modal-body h3{font-size:22px; letter-spacing:-.03em; margin-bottom:8px;}
+  .modal-body p{font-size:14px; color:var(--muted); line-height:1.5;}
+  .modal-actions{display:flex; justify-content:flex-end; gap:10px; padding:0 22px 22px;}
+
+  @media (max-width:980px){
+    .app{flex-direction:column; overflow-y:auto; height:auto;}
+    body{overflow:auto;}
+    .dashboard-panel{flex:none; min-width:0; width:100%; border-right:none; border-bottom:1px solid var(--line);}
+    .employee-list{grid-template-columns:repeat(2, minmax(0,1fr));}
+    .editor{max-width:none; min-width:0; border-right:none; flex:none;}
+    .preview-wrap{padding-bottom:40px;}
+    .stage{min-height:600px;}
+    .phone{height:640px;}
+  }
+  @media (max-width:640px){
+    .dashboard-header{flex-direction:column; align-items:flex-start;}
+    .dashboard-stats-grid{grid-template-columns:1fr;}
+    .employee-list{grid-template-columns:1fr;}
+    .dashboard-toolbar{flex-direction:column; align-items:stretch;}
+    .dashboard-filter, .dashboard-sort{width:100%;}
+    .employee-actions .btn{flex:1 1 calc(50% - 6px);}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ============ EDITOR ============ -->
+  <div class="editor" id="editorPanel">
+    <div class="editor-head">
+      <div class="brand"><div class="logo">L</div><h1>LinkHub</h1></div>
+      <div class="stepper" id="stepper"></div>
+    </div>
+
+    <div class="editor-body">
+      <!-- STEP 1 : PROFILE -->
+      <div class="step-panel" data-step="0">
+        <div class="step-title">Your profile</div>
+        <div class="step-sub">This is the first thing customers see — your logo or photo, business name, and a one-line intro.</div>
+        <section class="card">
+          <div class="avatar-row">
+            <div class="avatar-preview" id="avatarPreview" onclick="document.getElementById('avatarFile').click()" title="Click to upload">👤</div>
+            <div style="flex:1">
+              <button class="btn small" onclick="document.getElementById('avatarFile').click()">Upload photo / logo</button>
+              <button class="btn small danger" onclick="clearAvatar()">Remove</button>
+              <input type="file" id="avatarFile" class="file-input" accept="image/*" onchange="setAvatar(this)">
+            </div>
+          </div>
+          <label class="f">Display name</label>
+          <input type="text" id="pName" placeholder="Your name or business" oninput="saveProfile()">
+          <label class="f">Bio / tagline</label>
+          <textarea id="pBio" placeholder="e.g. Precision chemical manufacturing since 1998" oninput="saveProfile()"></textarea>
+        </section>
+      </div>
+
+      <!-- STEP 2 : LINKS -->
+      <div class="step-panel" data-step="1">
+        <div class="step-title">Links &amp; content</div>
+        <div class="step-sub">Add website links, unit locations with directions, and downloadable brochures. Drag ⠿ to reorder. Click any square icon to upload a custom logo.</div>
+        <div id="linkList"></div>
+        <div class="add-grid">
+          <button class="add-card" onclick="addItem('link')"><span class="t">🔗 Web link</span><span class="d">Website, product page, WhatsApp, anything with a URL</span></button>
+          <button class="add-card" onclick="addItem('location')"><span class="t">📍 Location / Unit</span><span class="d">Unit name + full address + Google Maps directions button</span></button>
+          <button class="add-card" onclick="addItem('file')"><span class="t">📄 Brochure / File</span><span class="d">Upload a PDF or document customers can download</span></button>
+          <button class="add-card" onclick="addItem('header')"><span class="t">✦ Section header</span><span class="d">A title to group items — e.g. "Our Units", "Downloads"</span></button>
+        </div>
+      </div>
+
+      <!-- STEP 3 : SOCIALS -->
+      <div class="step-panel" data-step="2">
+        <div class="step-title">Social &amp; contact icons</div>
+        <div class="step-sub">Small icons shown under your bio — Instagram, WhatsApp, email, phone and more. Optional but recommended.</div>
+        <section class="card">
+          <div id="socialList"></div>
+          <button class="btn small" onclick="addSocial()">+ Add social / contact</button>
+        </section>
+      </div>
+
+      <!-- STEP 4 : DESIGN -->
+      <div class="step-panel" data-step="3">
+        <div class="step-title">Design</div>
+        <div class="step-sub">Pick a theme, button shape, and font. Watch the preview update live — check both Mobile and Desktop views.</div>
+        <section class="card">
+          <label class="f">Theme</label>
+          <div class="theme-grid" id="themeGrid"></div>
+          <label class="f">Button style</label>
+          <div class="opt-row" id="btnStyleRow"></div>
+          <label class="f">Font</label>
+          <div class="opt-row" id="fontRow"></div>
+        </section>
+      </div>
+
+      <!-- STEP 5 : PUBLISH -->
+      <div class="step-panel" data-step="4">
+        <div class="step-title">Publish</div>
+        <div class="step-sub">Your page exports as a single file — host it anywhere, free, and share one link with all your customers.</div>
+        <div class="publish-hero">
+          <div class="big-ico">🚀</div>
+          <button class="btn primary big" onclick="exportPage()">⬇ Export my page</button>
+          <ul class="steps-list" style="max-width:420px;margin:18px auto 0;">
+            <li><span class="n">1</span><span>Click <b>Export my page</b> — you get one <b>.html</b> file with everything inside (logos, brochures, design).</span></li>
+            <li><span class="n">2</span><span>Go to <b>app.netlify.com/drop</b> (free, no account needed) and drag the file in — or use GitHub Pages / your own hosting.</span></li>
+            <li><span class="n">3</span><span>Share the URL you get. Re-export &amp; re-upload any time you change something.</span></li>
+          </ul>
+        </div>
+        <section class="card">
+          <label class="f" style="margin-top:0">Click stats (from this preview)</label>
+          <div id="statsBox" style="font-size:13px;color:var(--muted);"></div>
+          <button class="btn small" style="margin-top:10px" onclick="resetStats()">Reset counts</button>
+        </section>
+        <section class="card">
+          <label class="f" style="margin-top:0">Your data</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" onclick="backupData()">Backup data</button>
+            <button class="btn" onclick="document.getElementById('restoreFile').click()">Restore backup</button>
+            <input type="file" id="restoreFile" class="file-input" accept=".json" onchange="restoreData(this)">
+          </div>
+          <p style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5;">
+            Everything is saved automatically in this browser. Download a backup to move to another computer or keep your work safe.
+          </p>
+        </section>
+      </div>
+    </div>
+
+    <div class="editor-foot">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button class="btn" id="backBtn" onclick="gotoStep(currentStep-1)">← Back</button>
+        <button class="btn" id="dashboardBtn" onclick="showDashboard()">Back to Dashboard</button>
+      </div>
+      <span style="font-size:12px;color:var(--muted);" id="stepHint"></span>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button class="btn primary" id="saveBtn" onclick="saveCurrentEmployee()">Save</button>
+        <button class="btn" id="nextBtn" onclick="gotoStep(currentStep+1)">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dashboard-page">
+    <div class="dashboard-content">
+      <aside class="dashboard-panel" id="dashboardPanel">
+        <div class="dashboard-header">
+          <div class="brand-wrap">
+            <div class="brand-line">
+              <div class="logo">L</div>
+              <h1>LinkHub</h1>
+            </div>
+            <div class="subhead">Employee Management</div>
+          </div>
+          <button class="btn primary create-btn" onclick="openEditorForNew()">+ Create Employee</button>
+        </div>
+
+        <div class="dashboard-header-copy">Manage all your employee LinkHub profiles from one place.</div>
+
+        <div class="dashboard-local-tools" style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin:12px 0 18px;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <strong style="font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em;">Folder:</strong>
+            <span id="folderStatusText" style="font-size:14px; color:#6b7280; font-weight:600;">⚠ Not Connected</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button class="btn" id="connectFolderBtn" onclick="connectLinkHubFolder()">Connect LinkHub Folder</button>
+            <button class="btn" id="changeFolderBtn" onclick="connectLinkHubFolder()" style="display:none;">Change Folder</button>
+          </div>
+        </div>
+
+        <div class="dashboard-url-row" style="margin-bottom:18px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+          <label for="publicWebsiteUrl" style="font-size:12px; font-weight:700; color:var(--muted); letter-spacing:.06em; text-transform:uppercase;">Public Website URL</label>
+          <input id="publicWebsiteUrl" type="url" placeholder="https://mycompany.vercel.app" value="" oninput="saveDashboardSettings()" style="flex:1 1 260px; min-width:220px;">
+        </div>
+
+        <div class="dashboard-stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Total Employees</div>
+            <div class="stat-value" id="totalEmployees">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Published</div>
+            <div class="stat-value" id="publishedEmployees">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Drafts</div>
+            <div class="stat-value" id="draftEmployees">0</div>
+          </div>
+        </div>
+
+        <div class="dashboard-toolbar">
+          <div class="dashboard-search">
+            <input id="employeeSearch" type="text" placeholder="Search employees..." oninput="renderDashboard()">
+          </div>
+          <div class="dashboard-filter">
+            <select id="statusFilter" onchange="renderDashboard()">
+              <option value="all">All Employees</option>
+              <option value="published">Published</option>
+              <option value="draft">Drafts</option>
+            </select>
+          </div>
+          <div class="dashboard-sort">
+            <select id="sortFilter" onchange="renderDashboard()">
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="az">Name A-Z</option>
+              <option value="za">Name Z-A</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="employee-list" id="employeeList"></div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal">
+      <div class="modal-body">
+        <h3>Delete Employee?</h3>
+        <p id="deleteModalText">Are you sure you want to delete this employee?</p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeDeleteModal()">Cancel</button>
+        <button class="btn danger" id="confirmDeleteBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PREVIEW ============ -->
+  <div class="preview-wrap" id="previewWrap">
+    <div class="device-toggle">
+      <button id="devMobile" class="active" onclick="setDevice('mobile')">📱 Mobile</button>
+      <button id="devDesktop" onclick="setDevice('desktop')">🖥 Desktop</button>
+    </div>
+    <div class="stage" id="stage">
+      <div class="phone" id="phoneFrame"><iframe id="previewFrameM" title="Mobile preview"></iframe></div>
+      <div class="desktop-frame" id="desktopFrame" style="display:none">
+        <div class="desktop-bar"><i></i><i></i><i></i></div>
+        <div class="desktop-viewport" id="desktopViewport"><iframe id="previewFrameD" title="Desktop preview"></iframe></div>
+      </div>
+    </div>
+    <div class="preview-note">Live preview — clicks here are counted in your stats</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="logoFile" class="file-input" accept="image/*">
+<input type="file" id="docFile" class="file-input">
+
+<script>
+/* ================= STATE ================= */
+const EMPLOYEE_STORAGE_KEY = "linkhub_employees";
+  const SETTINGS_STORAGE_KEY = "linkhub_settings";
+  const DEFAULT_STATE = {
+    profile:{name:"", bio:"", avatar:""},
+    links:[
+      {id:uid(), type:"link", title:"My Website", url:"", desc:"", logo:"", hidden:false, clicks:0},
+    ],
+    socials:[],
+    theme:{preset:"midnight", btnStyle:"soft", font:"system"}
+  };
+  const DEFAULT_SETTINGS = { publicBaseUrl:"", folderName:"" };
+  let state = structuredClone(DEFAULT_STATE);
+  let currentStep = 0;
+  let employees = loadEmployees();
+  let selectedEmployeeId = null;
+  let currentView = "dashboard";
+  let employeeToDeleteId = null;
+  let connectedFolderHandle = null;
+  let dashboardSettings = loadSettings();
+function uid(){ return Math.random().toString(36).slice(2,10); }
+function load(){
+  try{
+    const raw = localStorage.getItem("linkhub_v1");
+    if(raw){ const s = JSON.parse(raw); return {...structuredClone(DEFAULT_STATE), ...s}; }
+  }catch(e){}
+  return structuredClone(DEFAULT_STATE);
+}
+function persist(){
+  try{
+    localStorage.setItem("linkhub_v1", JSON.stringify(state));
+  }catch(e){
+    toast("⚠️ Storage full — a brochure may be too large. Use files under ~2 MB.");
+  }
+}
+function normalizeEmployee(employee = {}){
+  const normalized = { ...employee };
+  normalized.status = normalized.status === "published" ? "published" : "draft";
+  normalized.slug = normalized.slug || generateSlug(normalized.name || "employee", normalized.id);
+  normalized.createdAt = normalized.createdAt || new Date().toISOString();
+  normalized.updatedAt = normalized.updatedAt || normalized.createdAt;
+  if (!normalized.id) normalized.id = uid();
+  return normalized;
+}
+function loadEmployees(){
+  try{
+    const raw = localStorage.getItem(EMPLOYEE_STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(Array.isArray(parsed) && parsed.length){
+        return parsed.map(normalizeEmployee);
+      }
+    }
+  }catch(e){}
+  try{
+    const legacyRaw = localStorage.getItem("linkhub_v1");
+    if(legacyRaw){
+      const legacy = JSON.parse(legacyRaw);
+      const migrated = [normalizeEmployee(employeeFromLegacy(legacy))];
+      localStorage.setItem(EMPLOYEE_STORAGE_KEY, JSON.stringify(migrated));
+      return migrated;
+    }
+  }catch(e){}
+  return [];
+}
+function saveEmployees(list = employees){
+  try{
+    localStorage.setItem(EMPLOYEE_STORAGE_KEY, JSON.stringify(list.map(normalizeEmployee)));
+  }catch(e){
+    toast("⚠️ Storage full — could not save employee data.");
+  }
+}
+function employeeFromLegacy(legacy = {}){
+  const base = {...structuredClone(DEFAULT_STATE), ...legacy};
+  const profile = base.profile || {};
+  const name = profile.name || "Employee";
+  return {
+    id: uid(),
+    name: profile.name || "",
+    bio: profile.bio || "",
+    avatar: profile.avatar || "",
+    slug: generateSlug(name),
+    status: "draft",
+    links: Array.isArray(base.links) ? JSON.parse(JSON.stringify(base.links)) : structuredClone(DEFAULT_STATE.links),
+    socials: Array.isArray(base.socials) ? JSON.parse(JSON.stringify(base.socials)) : [],
+    theme: {...DEFAULT_STATE.theme, ...(base.theme || {})},
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+}
+function generateSlug(name, excludeId = null){
+  const base = (name || "employee").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-") || "employee";
+  let slug = base;
+  let counter = 2;
+  while (employees.some(emp => emp.id !== excludeId && emp.slug === slug)) {
+    slug = `${base}-${counter++}`;
+  }
+  return slug;
+}
+function createEmployee(employeeData = state){
+  const employee = editorStateToEmployee(employeeData, null);
+  employee.status = employee.status === "published" ? "published" : "draft";
+  employees.push(employee);
+  saveEmployees();
+  return employee;
+}
+function updateEmployee(id, employeeData = state){
+  const index = employees.findIndex(emp => emp.id === id);
+  if(index === -1) return null;
+  const updated = editorStateToEmployee(employeeData, id);
+  updated.status = updated.status === "published" ? "published" : "draft";
+  employees[index] = updated;
+  saveEmployees();
+  return updated;
+}
+function deleteEmployee(id){
+  const idx = employees.findIndex(emp => emp.id === id);
+  if(idx === -1) return false;
+  employees.splice(idx, 1);
+  saveEmployees();
+  return true;
+}
+function getEmployeeById(id){
+  return employees.find(emp => emp.id === id) || null;
+}
+function editorStateToEmployee(data = state, existingId = null){
+  const profile = data.profile || {};
+  const employeeId = existingId || data.id || uid();
+  const name = profile.name || data.name || "Employee";
+  const employee = {
+    id: employeeId,
+    name: profile.name || data.name || "",
+    bio: profile.bio || data.bio || "",
+    avatar: profile.avatar || data.avatar || "",
+    slug: data.slug || generateSlug(name, employeeId),
+    status: data.status === "published" ? "published" : "draft",
+    links: Array.isArray(data.links) ? JSON.parse(JSON.stringify(data.links)) : structuredClone(DEFAULT_STATE.links),
+    socials: Array.isArray(data.socials) ? JSON.parse(JSON.stringify(data.socials)) : [],
+    theme: {...DEFAULT_STATE.theme, ...(data.theme || {})},
+    createdAt: data.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  employee.slug = generateSlug(employee.name || "employee", employee.id);
+  return employee;
+}
+function employeeToEditorState(employee){
+  return {
+    ...structuredClone(DEFAULT_STATE),
+    id: employee.id,
+    slug: employee.slug,
+    createdAt: employee.createdAt,
+    updatedAt: employee.updatedAt,
+    profile: {
+      name: employee.name || "",
+      bio: employee.bio || "",
+      avatar: employee.avatar || ""
+    },
+    links: Array.isArray(employee.links) ? JSON.parse(JSON.stringify(employee.links)) : structuredClone(DEFAULT_STATE.links),
+    socials: Array.isArray(employee.socials) ? JSON.parse(JSON.stringify(employee.socials)) : [],
+    theme: {...DEFAULT_STATE.theme, ...(employee.theme || {})}
+  };
+}
+function saveProfile(){
+  state.profile.name = document.getElementById("pName").value;
+  state.profile.bio  = document.getElementById("pBio").value;
+  persist(); renderPreview();
+}
+
+function loadSettings(){
+  try{
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if(!raw) return {...DEFAULT_SETTINGS};
+    return {...DEFAULT_SETTINGS, ...JSON.parse(raw)};
+  }catch(e){
+    return {...DEFAULT_SETTINGS};
+  }
+}
+function saveSettings(){
+  try{ localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(dashboardSettings)); }
+  catch(e){ toast("⚠️ Could not save dashboard settings."); }
+}
+function getPublicBaseUrl(){
+  const raw = (dashboardSettings.publicBaseUrl || window.location.origin || "").trim().replace(/\/$/, "");
+  return raw || window.location.origin || "";
+}
+function updateFolderStatusUI(){
+  const label = document.getElementById("folderStatusText");
+  const connectBtn = document.getElementById("connectFolderBtn");
+  const changeBtn = document.getElementById("changeFolderBtn");
+  if(!label) return;
+  const connected = !!connectedFolderHandle || !!dashboardSettings.folderName;
+  label.textContent = connected ? `✓ Connected${dashboardSettings.folderName ? ` • ${dashboardSettings.folderName}` : ""}` : "⚠ Not Connected";
+  label.style.color = connected ? "#059669" : "#6b7280";
+  if(connectBtn) connectBtn.style.display = connected ? "none" : "inline-flex";
+  if(changeBtn) changeBtn.style.display = connected ? "inline-flex" : "none";
+}
+function saveDashboardSettings(){
+  const input = document.getElementById("publicWebsiteUrl");
+  if(input) dashboardSettings.publicBaseUrl = input.value.trim();
+  saveSettings();
+}
+async function connectLinkHubFolder(){
+  if(!window.showDirectoryPicker){
+    toast("Your browser does not support direct folder access. Please use Chrome or Edge.");
+    return;
+  }
+  try{
+    const handle = await window.showDirectoryPicker({ mode: "readwrite" });
+    connectedFolderHandle = handle;
+    dashboardSettings.folderName = handle.name || "LinkHub";
+    saveSettings();
+    updateFolderStatusUI();
+    toast("LinkHub folder connected.");
+    await syncEmployeesToFolder();
+  }catch(e){
+    toast("Folder selection was cancelled or access was denied.");
+  }
+}
+function sanitizeFileName(name){
+  return String(name || "file").replace(/[\\/:*?\"<>|]/g, "-").replace(/\s+/g, "-").toLowerCase();
+}
+async function ensureDirectory(parent, name){
+  try{
+    return await parent.getDirectoryHandle(name, { create: true });
+  }catch(e){
+    return null;
+  }
+}
+async function writeTextFile(handle, text, type = "text/html"){
+  if(!handle) return false;
+  try{
+    const fileHandle = await handle.getFileHandle(handle.name || "index.html", { create: true });
+    const writable = await fileHandle.createWritable();
+    await writable.write(text);
+    await writable.close();
+    return true;
+  }catch(e){
+    return false;
+  }
+}
+async function writeDataUrlToFile(dirHandle, relativePath, dataUrl, fallbackName = "file"){
+  if(!dirHandle || !dataUrl || !dataUrl.startsWith("data:")) return null;
+  const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+|application\/[a-zA-Z0-9.+-]+);base64,(.*)$/i);
+  if(!match) return null;
+  const mime = match[1];
+  const fileName = relativePath.split("/").pop() || fallbackName;
+  const cleanName = sanitizeFileName(fileName);
+  const fileHandle = await dirHandle.getFileHandle(cleanName, { create: true });
+  const writable = await fileHandle.createWritable();
+  const binary = atob(match[2]);
+  const bytes = new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++) bytes[i] = binary.charCodeAt(i);
+  await writable.write(bytes);
+  await writable.close();
+  return cleanName;
+}
+async function saveEmployeeToFolder(employee){
+  if(!connectedFolderHandle && !dashboardSettings.folderName) return false;
+  if(!connectedFolderHandle){
+    toast("Reconnect LinkHub Folder to save employee files.");
+    return false;
+  }
+  try{
+    const employeesFolder = await ensureDirectory(connectedFolderHandle, "employees");
+    if(!employeesFolder) throw new Error("Unable to create employees directory");
+    const employeeDir = await ensureDirectory(employeesFolder, employee.slug || generateSlug(employee.name || "employee", employee.id));
+    if(!employeeDir) throw new Error("Unable to create employee directory");
+    const assetDir = await ensureDirectory(employeeDir, "assets");
+    if(!assetDir) throw new Error("Unable to create assets directory");
+
+    const cleanEmployee = structuredClone(employee);
+    const profileAvatarName = cleanEmployee.profile?.avatarPath || "profile.jpg";
+    if(cleanEmployee.profile && cleanEmployee.profile.avatar && cleanEmployee.profile.avatar.startsWith("data:")){
+      const savedAvatarName = await writeDataUrlToFile(assetDir, profileAvatarName, cleanEmployee.profile.avatar, "profile.jpg");
+      cleanEmployee.profile.avatarPath = savedAvatarName || (cleanEmployee.profile.avatarPath || "profile.jpg");
+      cleanEmployee.profile.avatar = `assets/${cleanEmployee.profile.avatarPath}`;
+    } else if(cleanEmployee.profile && cleanEmployee.profile.avatarPath){
+      cleanEmployee.profile.avatar = `assets/${cleanEmployee.profile.avatarPath}`;
+    }
+
+    cleanEmployee.links = (cleanEmployee.links || []).map(link => {
+      const item = { ...link };
+      if(item.logo && item.logo.startsWith("data:")){
+        const fileName = `${sanitizeFileName((item.title || "logo").replace(/\s+/g, "-") || "logo")}.png`;
+        const saved = writeDataUrlToFile(assetDir, fileName, item.logo, fileName);
+        item.logoPath = saved || item.logoPath || fileName;
+        item.logo = item.logoPath ? `assets/${item.logoPath}` : item.logo;
+      } else if(item.logoPath){
+        item.logo = `assets/${item.logoPath}`;
+      }
+      if(item.type === "file" && item.file && item.file.data && item.file.data.startsWith("data:")){
+        const fileBase = sanitizeFileName((item.file.name || item.title || "document").split(".")[0] || "document");
+        const ext = (item.file.name || "file").includes(".") ? (item.file.name || "file").split(".").pop() : "file";
+        const fileName = `${fileBase}.${ext}`;
+        const saved = writeDataUrlToFile(assetDir, fileName, item.file.data, fileName);
+        item.filePath = saved || item.filePath || fileName;
+        item.file = { name: item.file.name || fileName, size: item.file.size || 0, path: item.filePath ? `assets/${item.filePath}` : ""};
+      } else if(item.file && item.file.path){
+        item.file = { ...item.file, path: item.file.path };
+      }
+      return item;
+    });
+
+    const html = buildPublicHtml(cleanEmployee, { tracking: false });
+    const htmlHandle = await employeeDir.getFileHandle("index.html", { create: true });
+    const writable = await htmlHandle.createWritable();
+    await writable.write(html);
+    await writable.close();
+
+    employee.profile = cleanEmployee.profile;
+    employee.links = cleanEmployee.links;
+    employee.updatedAt = new Date().toISOString();
+    return true;
+  }catch(e){
+    toast("Unable to write the employee files to the selected folder. Please reconnect the folder.");
+    return false;
+  }
+}
+async function syncEmployeesToFolder(){
+  if(!connectedFolderHandle || !employees.length) return;
+  for(const employee of employees){
+    await saveEmployeeToFolder(employee);
+  }
+}
+
+/* ================= THEMES ================= */
+const THEMES = {
+  midnight:{label:"Midnight", bg:"linear-gradient(160deg,#0f172a 0%,#1e293b 100%)", ink:"#f1f5f9", sub:"#94a3b8", btnBg:"rgba(255,255,255,.08)", btnInk:"#f1f5f9", btnBorder:"1px solid rgba(255,255,255,.14)", accent:"#818cf8"},
+  sunset:{label:"Sunset", bg:"linear-gradient(160deg,#7c2d12 0%,#ea580c 55%,#fbbf24 130%)", ink:"#fff7ed", sub:"#fed7aa", btnBg:"rgba(255,255,255,.16)", btnInk:"#fff7ed", btnBorder:"1px solid rgba(255,255,255,.22)", accent:"#fdba74"},
+  ocean:{label:"Ocean", bg:"linear-gradient(160deg,#0c4a6e 0%,#0284c7 70%,#38bdf8 130%)", ink:"#f0f9ff", sub:"#bae6fd", btnBg:"rgba(255,255,255,.14)", btnInk:"#f0f9ff", btnBorder:"1px solid rgba(255,255,255,.22)", accent:"#7dd3fc"},
+  forest:{label:"Forest", bg:"linear-gradient(160deg,#14532d 0%,#166534 60%,#4ade80 160%)", ink:"#f0fdf4", sub:"#bbf7d0", btnBg:"rgba(255,255,255,.13)", btnInk:"#f0fdf4", btnBorder:"1px solid rgba(255,255,255,.2)", accent:"#86efac"},
+  blush:{label:"Blush", bg:"linear-gradient(160deg,#fdf2f8 0%,#fbcfe8 100%)", ink:"#500724", sub:"#9d174d", btnBg:"#ffffff", btnInk:"#500724", btnBorder:"1px solid #f9a8d4", accent:"#db2777"},
+  paper:{label:"Paper", bg:"#faf9f6", ink:"#1c1917", sub:"#78716c", btnBg:"#ffffff", btnInk:"#1c1917", btnBorder:"1px solid #e7e5e4", accent:"#b45309"},
+  neon:{label:"Neon", bg:"linear-gradient(160deg,#18181b 0%,#27272a 100%)", ink:"#a3e635", sub:"#71717a", btnBg:"transparent", btnInk:"#a3e635", btnBorder:"1.5px solid #a3e635", accent:"#a3e635"},
+  royal:{label:"Royal", bg:"linear-gradient(160deg,#312e81 0%,#6d28d9 70%,#a78bfa 140%)", ink:"#f5f3ff", sub:"#ddd6fe", btnBg:"rgba(255,255,255,.14)", btnInk:"#f5f3ff", btnBorder:"1px solid rgba(255,255,255,.22)", accent:"#c4b5fd"},
+};
+const BTN_STYLES = {
+  soft:{label:"Soft", radius:"14px", shadow:"0 2px 10px rgba(0,0,0,.08)"},
+  pill:{label:"Pill", radius:"999px", shadow:"0 2px 10px rgba(0,0,0,.08)"},
+  sharp:{label:"Sharp", radius:"4px", shadow:"none"},
+  shadowed:{label:"Hard shadow", radius:"10px", shadow:"4px 4px 0 rgba(0,0,0,.35)"},
+};
+const FONTS = {
+  system:{label:"Clean", stack:"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif"},
+  serif:{label:"Serif", stack:"Georgia,'Times New Roman',serif"},
+  mono:{label:"Mono", stack:"'SF Mono',Menlo,Consolas,monospace"},
+  rounded:{label:"Rounded", stack:"'Avenir Next','Nunito',Verdana,sans-serif"},
+};
+const SOCIAL_NETWORKS = {
+  instagram:{label:"Instagram", icon:"📷"},
+  whatsapp:{label:"WhatsApp", icon:"💬"},
+  youtube:{label:"YouTube", icon:"▶️"},
+  x:{label:"X / Twitter", icon:"𝕏"},
+  facebook:{label:"Facebook", icon:"👍"},
+  linkedin:{label:"LinkedIn", icon:"💼"},
+  tiktok:{label:"TikTok", icon:"🎵"},
+  email:{label:"Email", icon:"✉️"},
+  phone:{label:"Phone", icon:"📞"},
+};
+
+/* ================= STEPPER ================= */
+const STEPS = [
+  {label:"Profile"}, {label:"Links"}, {label:"Socials"}, {label:"Design"}, {label:"Publish"}
+];
+function renderStepper(){
+  const el = document.getElementById("stepper");
+  el.innerHTML = "";
+  STEPS.forEach((s,i)=>{
+    const b = document.createElement("button");
+    b.className = "step-tab" + (i===currentStep ? " active" : "") + (i<currentStep ? " done" : "");
+    b.innerHTML = `<span class="num">${i<currentStep ? "✓" : i+1}</span><span class="lbl">${s.label}</span>`;
+    b.onclick = ()=>gotoStep(i);
+    el.appendChild(b);
+  });
+}
+function showDashboard(){
+  currentView = "dashboard";
+  document.getElementById("dashboardPanel").style.display = "flex";
+  document.getElementById("editorPanel").style.display = "none";
+  document.getElementById("previewWrap").style.display = "none";
+  renderDashboard();
+}
+function showEditor(){
+  currentView = "editor";
+  document.getElementById("dashboardPanel").style.display = "none";
+  document.getElementById("editorPanel").style.display = "flex";
+  document.getElementById("previewWrap").style.display = "flex";
+  renderEditor();
+  renderPreview();
+  gotoStep(currentStep);
+}
+function openEditorForNew(){
+  selectedEmployeeId = null;
+  state = structuredClone(DEFAULT_STATE);
+  state.id = uid();
+  state.slug = "";
+  state.createdAt = new Date().toISOString();
+  state.updatedAt = new Date().toISOString();
+  renderEditor();
+  showEditor();
+  gotoStep(0);
+}
+function openEmployeeEditor(id){
+  const employee = getEmployeeById(id);
+  if(!employee) return;
+  selectedEmployeeId = id;
+  state = employeeToEditorState(employee);
+  renderEditor();
+  showEditor();
+  gotoStep(0);
+}
+async function saveCurrentEmployee(){
+  const payload = editorStateToEmployee(state, selectedEmployeeId || state.id || null);
+  if(!payload.name || !String(payload.name).trim()){
+    toast("Please enter an employee name before saving.");
+    return;
+  }
+
+  const candidateSlug = generateSlug(payload.name || "employee", selectedEmployeeId || payload.id || null);
+  payload.slug = candidateSlug;
+
+  let savedEmployee;
+  if(selectedEmployeeId){
+    savedEmployee = updateEmployee(selectedEmployeeId, payload);
+  }else{
+    savedEmployee = createEmployee(payload);
+    selectedEmployeeId = savedEmployee.id;
+  }
+  if(savedEmployee){
+    savedEmployee.slug = candidateSlug;
+    savedEmployee.status = "draft";
+    if(savedEmployee.id && employees.find(emp => emp.id === savedEmployee.id)){
+      const index = employees.findIndex(emp => emp.id === savedEmployee.id);
+      employees[index].slug = candidateSlug;
+      employees[index].status = "draft";
+      saveEmployees();
+    }
+
+    state = employeeToEditorState(savedEmployee);
+    const folderSaved = await saveEmployeeToFolder(savedEmployee);
+    savedEmployee.status = folderSaved && connectedFolderHandle ? "published" : "draft";
+    const empIndex = employees.findIndex(emp => emp.id === savedEmployee.id);
+    if(empIndex !== -1){
+      employees[empIndex].status = savedEmployee.status;
+      employees[empIndex].slug = candidateSlug;
+      employees[empIndex].updatedAt = new Date().toISOString();
+      saveEmployees();
+    }
+    if(folderSaved && connectedFolderHandle){
+      toast("Employee saved and files written to the connected LinkHub folder.");
+    } else {
+      toast("Employee saved locally. Reconnect the LinkHub folder to save files on disk.");
+    }
+  }
+  showDashboard();
+  renderDashboard();
+}
+function renderDashboard(){
+  const searchInput = document.getElementById("employeeSearch");
+  const filterSelect = document.getElementById("statusFilter");
+  const sortSelect = document.getElementById("sortFilter");
+  const publicWebsiteInput = document.getElementById("publicWebsiteUrl");
+  if(publicWebsiteInput) publicWebsiteInput.value = dashboardSettings.publicBaseUrl || "";
+  updateFolderStatusUI();
+
+  const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+  const statusFilter = filterSelect ? filterSelect.value : "all";
+  const sortOrder = sortSelect ? sortSelect.value : "newest";
+
+  const normalized = employees.map(normalizeEmployee);
+  const filtered = filterEmployees(normalized, query, statusFilter);
+  const sorted = sortEmployees(filtered, sortOrder);
+
+  renderStats(normalized);
+  const list = document.getElementById("employeeList");
+  if(!sorted.length){
+    const hasEmployees = normalized.length > 0;
+    list.innerHTML = `
+      <div class="employee-empty" style="grid-column:1/-1;">
+        <div class="empty-emoji">📋</div>
+        <h3>${hasEmployees ? "No employees found." : "No Employees Yet"}</h3>
+        <p>${hasEmployees ? "Try a different search or filter." : "Create your first employee LinkHub profile."}</p>
+        ${hasEmployees ? "" : '<button class="btn primary create-btn" onclick="openEditorForNew()">+ Create Employee</button>'}
+      </div>
+    `;
+    return;
+  }
+
+  list.innerHTML = sorted.map(emp => `
+    <div class="employee-card">
+      <div class="employee-card-top">
+        <div class="employee-avatar">${emp.avatar ? `<img src="${emp.avatar}" alt="${escapeHtml(emp.name || "Employee")}">` : "👤"}</div>
+      </div>
+      <div class="employee-body">
+        <h3>${escapeHtml(emp.name || "Unnamed Employee")}</h3>
+        <div class="bio">${escapeHtml(emp.bio || "No bio yet")}</div>
+        <div class="status-badge ${emp.status === "published" ? "published" : "draft"}"><span class="status-dot"></span>${emp.status === "published" ? "Published" : "Draft"}</div>
+        <div class="employee-slug">/${escapeHtml(emp.slug || "employee")}</div>
+        <div class="employee-date">Created ${formatDate(emp.createdAt)}</div>
+        <div class="employee-actions">
+          <button class="btn small" onclick="openEmployeeEditor('${emp.id}')">Edit</button>
+          <button class="btn small" onclick="copyEmployeeLink('${emp.id}')">Copy Link</button>
+          <button class="btn small" onclick="openEmployeeUrl('${emp.id}')">Open</button>
+          <button class="btn small danger" onclick="openDeleteModal('${emp.id}')">Delete</button>
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+function renderStats(list = employees){
+  const total = list.length;
+  const published = list.filter(emp => (emp.status || "draft") === "published").length;
+  const drafts = total - published;
+  document.getElementById("totalEmployees").textContent = total;
+  document.getElementById("publishedEmployees").textContent = published;
+  document.getElementById("draftEmployees").textContent = drafts;
+}
+function filterEmployees(list, query, statusFilter){
+  return list.filter(emp => {
+    const matchesQuery = !query || (emp.name || "").toLowerCase().includes(query) || (emp.slug || "").toLowerCase().includes(query);
+    const matchesStatus = statusFilter === "all" || (emp.status || "draft") === statusFilter;
+    return matchesQuery && matchesStatus;
+  });
+}
+function sortEmployees(list, sortOrder){
+  const sorted = [...list];
+  switch (sortOrder) {
+    case "oldest":
+      sorted.sort((a,b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+      break;
+    case "az":
+      sorted.sort((a,b) => (a.name || "").localeCompare(b.name || ""));
+      break;
+    case "za":
+      sorted.sort((a,b) => (b.name || "").localeCompare(a.name || ""));
+      break;
+    case "newest":
+    default:
+      sorted.sort((a,b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      break;
+  }
+  return sorted;
+}
+function formatDate(dateStr){
+  if(!dateStr) return "Recently";
+  try{
+    return new Date(dateStr).toLocaleDateString(undefined, {year:"numeric", month:"short", day:"numeric"});
+  }catch(e){ return "Recently"; }
+}
+async function deleteEmployeeFolder(employee){
+  if(!connectedFolderHandle || !employee || !employee.slug) return false;
+  try{
+    const employeesFolder = await connectedFolderHandle.getDirectoryHandle("employees").catch(()=>null);
+    if(!employeesFolder) return false;
+    const targetFolder = await employeesFolder.getDirectoryHandle(employee.slug).catch(()=>null);
+    if(!targetFolder) return false;
+    await employeesFolder.removeEntry(employee.slug, { recursive: true });
+    return true;
+  }catch(e){
+    return false;
+  }
+}
+function openDeleteModal(id){
+  const employee = getEmployeeById(id);
+  if(!employee) return;
+  employeeToDeleteId = id;
+  const modal = document.getElementById("deleteModal");
+  const text = document.getElementById("deleteModalText");
+  text.textContent = `Are you sure you want to delete ${employee.name || "this employee"}?`;
+  modal.classList.add("show");
+  document.getElementById("confirmDeleteBtn").onclick = async () => {
+    const current = getEmployeeById(id);
+    if(!current) return closeDeleteModal();
+    const folderDeleted = await deleteEmployeeFolder(current);
+    deleteEmployee(id);
+    if(selectedEmployeeId === id) selectedEmployeeId = null;
+    renderDashboard();
+    if(currentView === "editor") showDashboard();
+    closeDeleteModal();
+    toast(folderDeleted ? "Employee deleted and folder removed." : "Employee removed from dashboard. Folder deletion requires browser permission or manual cleanup.");
+  };
+}
+function closeDeleteModal(){
+  employeeToDeleteId = null;
+  document.getElementById("deleteModal").classList.remove("show");
+}
+function deleteEmployeeById(id){
+  openDeleteModal(id);
+}
+function copyEmployeeLink(id){
+  const employee = getEmployeeById(id);
+  if(!employee) return;
+  const slug = employee.slug || generateSlug(employee.name || "employee", employee.id);
+  const base = getPublicBaseUrl();
+  const url = `${base}/employees/${slug}/`;
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(url).then(()=>toast("Link copied!")).catch(()=>fallbackCopy(url));
+  }else{
+    fallbackCopy(url);
+  }
+}
+function openEmployeeUrl(id){
+  const employee = getEmployeeById(id);
+  if(!employee) return;
+  const slug = employee.slug || generateSlug(employee.name || "employee", employee.id);
+  const url = `${getPublicBaseUrl()}/employees/${slug}/`;
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+function fallbackCopy(text){
+  const helper = document.createElement("textarea");
+  helper.value = text;
+  document.body.appendChild(helper);
+  helper.select();
+  try{ document.execCommand("copy"); toast("Employee link copied!"); }catch(e){ toast("Copy failed"); }
+  helper.remove();
+}
+function gotoStep(i){
+  if(i<0 || i>=STEPS.length) return;
+  currentStep = i;
+  document.querySelectorAll(".step-panel").forEach(p=>{
+    p.classList.toggle("active", +p.dataset.step === i);
+  });
+  renderStepper();
+  document.getElementById("backBtn").disabled = i===0;
+  const next = document.getElementById("nextBtn");
+  if(i === STEPS.length-1){ next.style.visibility = "hidden"; }
+  else{ next.style.visibility = "visible"; next.textContent = "Next →"; }
+  document.getElementById("stepHint").textContent = `Step ${i+1} of ${STEPS.length}`;
+  document.querySelector(".editor-body").scrollTop = 0;
+  if(i===4) renderStats();
+}
+
+/* ================= EDITOR RENDER ================= */
+function renderEditor(){
+  document.getElementById("pName").value = state.profile.name;
+  document.getElementById("pBio").value = state.profile.bio;
+  renderAvatar();
+  renderLinks();
+  renderSocials();
+  renderThemePickers();
+  renderStats();
+  renderPreview();
+}
+
+function renderAvatar(){
+  const el = document.getElementById("avatarPreview");
+  el.innerHTML = state.profile.avatar ? `<img src="${state.profile.avatar}" alt="">` : "👤";
+}
+
+const TYPE_META = {
+  link:{badge:"Link", cls:"", icon:"🔗"},
+  location:{badge:"Location", cls:"loc", icon:"📍"},
+  file:{badge:"Brochure", cls:"file", icon:"📄"},
+  header:{badge:"Section", cls:"head", icon:"✦"},
+};
+
+function renderLinks(){
+  const list = document.getElementById("linkList");
+  list.innerHTML = "";
+  state.links.forEach((link)=>{
+    const meta = TYPE_META[link.type] || TYPE_META.link;
+    const div = document.createElement("div");
+    div.className = "link-item" + (link.type==="header" ? " header-item" : "");
+    div.draggable = false;
+    div.dataset.id = link.id;
+
+    /* top row: badge + actions */
+    const top = document.createElement("div");
+    top.className = "li-top";
+    const handle = document.createElement("span");
+    handle.className = "drag-handle"; handle.textContent = "⠿"; handle.title = "Drag to reorder";
+    handle.onmousedown = ()=>{ div.draggable = true; };
+    top.appendChild(handle);
+    const badge = document.createElement("span");
+    badge.className = "type-badge " + meta.cls; badge.textContent = meta.badge;
+    top.appendChild(badge);
+    if(link.type!=="header" && link.type!=="file"){
+      const cb = document.createElement("span");
+      cb.className = "clicks-badge"; cb.textContent = `${link.clicks||0} clicks`;
+      top.appendChild(cb);
+    }
+    if(link.hidden){
+      const ht = document.createElement("span"); ht.className="hidden-tag"; ht.textContent="HIDDEN";
+      top.appendChild(ht);
+    }
+    top.appendChild(Object.assign(document.createElement("span"),{className:"li-spacer"}));
+    const hideBtn = document.createElement("button");
+    hideBtn.className = "icon-btn"; hideBtn.title = link.hidden ? "Show" : "Hide";
+    hideBtn.textContent = link.hidden ? "🚫" : "👁";
+    hideBtn.onclick = ()=>{ link.hidden = !link.hidden; persist(); renderLinks(); renderPreview(); };
+    top.appendChild(hideBtn);
+    const delBtn = document.createElement("button");
+    delBtn.className = "icon-btn"; delBtn.title = "Delete"; delBtn.textContent = "🗑";
+    delBtn.onclick = ()=>{ if(confirm("Delete this item?")){ state.links = state.links.filter(l=>l.id!==link.id); persist(); renderLinks(); renderPreview(); } };
+    top.appendChild(delBtn);
+    div.appendChild(top);
+
+    /* main row */
+    const main = document.createElement("div");
+    main.className = "li-main";
+
+    if(link.type !== "header"){
+      const logo = document.createElement("div");
+      logo.className = "link-logo";
+      logo.title = "Click to upload a logo / icon";
+      const src = logoSrc(link);
+      logo.innerHTML = src ? `<img src="${src}" alt="">` : meta.icon;
+      logo.onclick = ()=> pickLogo(link.id);
+      main.appendChild(logo);
+    }
+
+    const fields = document.createElement("div");
+    fields.className = "link-fields";
+
+    const t = document.createElement("input");
+    t.type = "text";
+    t.placeholder = link.type==="header" ? 'Section title — e.g. "Our Units"'
+                  : link.type==="location" ? 'Unit name — e.g. "Taloja Unit 1"'
+                  : link.type==="file" ? 'Button label — e.g. "Download Company Brochure"'
+                  : "Link title";
+    t.value = link.title || "";
+    t.oninput = ()=>{ link.title = t.value; persist(); renderPreview(); };
+    fields.appendChild(t);
+
+    if(link.type === "link"){
+      const u = document.createElement("input");
+      u.type = "url"; u.placeholder = "https://…"; u.value = link.url || "";
+      u.oninput = ()=>{ link.url = u.value.trim(); persist(); renderPreview(); refreshAutoLogo(link.id); };
+      fields.appendChild(u);
+      const d = document.createElement("input");
+      d.type = "text"; d.placeholder = "Short description (optional)"; d.value = link.desc || "";
+      d.oninput = ()=>{ link.desc = d.value; persist(); renderPreview(); };
+      fields.appendChild(d);
+    }
+
+    if(link.type === "location"){
+      const a = document.createElement("textarea");
+      a.placeholder = "Full address — e.g.\nPlot No. 13/4, Taloja MIDC,\nNavi Mumbai, Maharashtra 410208";
+      a.value = link.address || "";
+      a.oninput = ()=>{ link.address = a.value; persist(); renderPreview(); };
+      fields.appendChild(a);
+      const m = document.createElement("input");
+      m.type = "url"; m.placeholder = "Google Maps link — https://maps.app.goo.gl/…";
+      m.value = link.url || "";
+      m.oninput = ()=>{ link.url = m.value.trim(); persist(); renderPreview(); };
+      fields.appendChild(m);
+    }
+
+    if(link.type === "file"){
+      const fs = document.createElement("div");
+      fs.className = "file-status";
+      if(link.file && link.file.name){
+        fs.innerHTML = `📄 <b>${escapeHtml(link.file.name)}</b> <span>(${fmtSize(link.file.size)})</span>`;
+        const rm = document.createElement("button");
+        rm.className = "btn small danger"; rm.textContent = "Replace";
+        rm.style.marginLeft = "auto";
+        rm.onclick = ()=> pickDoc(link.id);
+        fs.appendChild(rm);
+      }else{
+        const up = document.createElement("button");
+        up.className = "btn small primary"; up.textContent = "⬆ Upload file (PDF, image…)";
+        up.onclick = ()=> pickDoc(link.id);
+        fs.appendChild(up);
+        const note = document.createElement("span");
+        note.textContent = "Keep under ~2 MB";
+        fs.appendChild(note);
+      }
+      fields.appendChild(fs);
+    }
+
+    main.appendChild(fields);
+    div.appendChild(main);
+
+    /* drag & drop */
+    div.addEventListener("dragstart", e=>{ div.classList.add("dragging"); e.dataTransfer.effectAllowed="move"; });
+    div.addEventListener("dragend", ()=>{ div.classList.remove("dragging"); div.draggable=false; commitOrder(); });
+    div.addEventListener("dragover", e=>{
+      e.preventDefault();
+      const dragging = list.querySelector(".dragging");
+      if(!dragging || dragging===div) return;
+      const rect = div.getBoundingClientRect();
+      const after = (e.clientY - rect.top) > rect.height/2;
+      list.insertBefore(dragging, after ? div.nextSibling : div);
+    });
+    list.appendChild(div);
+  });
+}
+
+function commitOrder(){
+  const ids = [...document.querySelectorAll("#linkList .link-item")].map(d=>d.dataset.id);
+  state.links.sort((a,b)=> ids.indexOf(a.id) - ids.indexOf(b.id));
+  persist(); renderLinks(); renderPreview();
+}
+
+function addItem(type){
+  const base = {id:uid(), type, title:"", hidden:false};
+  if(type==="link") Object.assign(base, {url:"", desc:"", logo:"", clicks:0});
+  if(type==="location") Object.assign(base, {address:"", url:"", logo:"", clicks:0});
+  if(type==="file") Object.assign(base, {file:null, logo:"", clicks:0});
+  state.links.push(base);
+  persist(); renderLinks(); renderPreview();
+  const items = document.querySelectorAll("#linkList .link-item");
+  const last = items[items.length-1];
+  if(last){ last.scrollIntoView({behavior:"smooth", block:"center"}); const inp = last.querySelector("input"); if(inp) inp.focus(); }
+}
+
+/* logo handling */
+function logoSrc(link){
+  if(link.logo) return link.logo;
+  if(link.type==="link" && link.url){
+    try{
+      const host = new URL(link.url.startsWith("http") ? link.url : "https://"+link.url).hostname;
+      return `https://www.google.com/s2/favicons?domain=${host}&sz=128`;
+    }catch(e){}
+  }
+  return "";
+}
+function pickLogo(id){
+  const fi = document.getElementById("logoFile");
+  fi.onchange = ()=>{
+    const file = fi.files[0]; if(!file) return;
+    resizeImage(file, 256, dataUrl=>{
+      const link = state.links.find(l=>l.id===id);
+      if(link){ link.logo = dataUrl; persist(); renderLinks(); renderPreview(); }
+    });
+    fi.value = "";
+  };
+  fi.click();
+}
+function refreshAutoLogo(id){
+  const link = state.links.find(l=>l.id===id);
+  if(link && !link.logo) renderLinks();
+}
+
+/* document upload */
+function pickDoc(id){
+  const fi = document.getElementById("docFile");
+  fi.onchange = ()=>{
+    const file = fi.files[0]; if(!file) return;
+    if(file.size > 4*1024*1024){
+      toast("⚠️ File is over 4 MB — too large to embed. Host it online and use a Web link instead.");
+      fi.value = ""; return;
+    }
+    if(file.size > 2*1024*1024){
+      toast("Heads up: files this size make your page slower to load.");
+    }
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const link = state.links.find(l=>l.id===id);
+      if(link){
+        link.file = {name:file.name, size:file.size, data:reader.result};
+        if(!link.title) link.title = "Download " + file.name.replace(/\.[^.]+$/,"");
+        persist(); renderLinks(); renderPreview();
+      }
+    };
+    reader.readAsDataURL(file);
+    fi.value = "";
+  };
+  fi.click();
+}
+function fmtSize(bytes){
+  if(!bytes) return "";
+  if(bytes < 1024*1024) return Math.round(bytes/1024) + " KB";
+  return (bytes/1024/1024).toFixed(1) + " MB";
+}
+
+/* avatar */
+function setAvatar(input){
+  const file = input.files[0]; if(!file) return;
+  resizeImage(file, 320, dataUrl=>{
+    state.profile.avatar = dataUrl; persist(); renderAvatar(); renderPreview();
+  });
+  input.value = "";
+}
+function clearAvatar(){ state.profile.avatar=""; persist(); renderAvatar(); renderPreview(); }
+
+function resizeImage(file, maxSize, cb){
+  const img = new Image();
+  img.onload = ()=>{
+    const scale = Math.min(1, maxSize/Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width*scale); c.height = Math.round(img.height*scale);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    cb(c.toDataURL("image/png"));
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(file);
+}
+
+/* socials */
+function renderSocials(){
+  const box = document.getElementById("socialList");
+  box.innerHTML = "";
+  if(state.socials.length===0){
+    box.innerHTML = '<p style="font-size:13px;color:var(--muted);margin-bottom:10px;">No socials yet — add Instagram, WhatsApp, email, phone…</p>';
+  }
+  state.socials.forEach(s=>{
+    const row = document.createElement("div");
+    row.className = "social-row";
+    const sel = document.createElement("select");
+    Object.entries(SOCIAL_NETWORKS).forEach(([k,v])=>{
+      const o = document.createElement("option"); o.value=k; o.textContent=v.label;
+      if(k===s.network) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.onchange = ()=>{ s.network = sel.value; persist(); renderPreview(); };
+    const inp = document.createElement("input");
+    inp.type="text";
+    inp.placeholder = s.network==="email" ? "you@email.com" : s.network==="phone" ? "+91 98…" : "Profile URL";
+    inp.value = s.url;
+    inp.oninput = ()=>{ s.url = inp.value.trim(); persist(); renderPreview(); };
+    const del = document.createElement("button");
+    del.className="icon-btn"; del.textContent="🗑";
+    del.onclick = ()=>{ state.socials = state.socials.filter(x=>x!==s); persist(); renderSocials(); renderPreview(); };
+    row.appendChild(sel); row.appendChild(inp); row.appendChild(del);
+    box.appendChild(row);
+  });
+}
+function addSocial(){
+  state.socials.push({network:"instagram", url:""});
+  persist(); renderSocials(); renderPreview();
+}
+
+/* theme pickers */
+function renderThemePickers(){
+  const grid = document.getElementById("themeGrid");
+  grid.innerHTML = "";
+  Object.entries(THEMES).forEach(([key,t])=>{
+    const b = document.createElement("button");
+    b.className = "theme-swatch" + (state.theme.preset===key ? " active" : "");
+    b.style.background = t.bg;
+    b.innerHTML = `<span>${t.label}</span>`;
+    b.onclick = ()=>{ state.theme.preset = key; persist(); renderThemePickers(); renderPreview(); };
+    grid.appendChild(b);
+  });
+  const btnRow = document.getElementById("btnStyleRow");
+  btnRow.innerHTML = "";
+  Object.entries(BTN_STYLES).forEach(([key,s])=>{
+    const c = document.createElement("button");
+    c.className = "chip" + (state.theme.btnStyle===key ? " active" : "");
+    c.textContent = s.label;
+    c.onclick = ()=>{ state.theme.btnStyle = key; persist(); renderThemePickers(); renderPreview(); };
+    btnRow.appendChild(c);
+  });
+  const fontRow = document.getElementById("fontRow");
+  fontRow.innerHTML = "";
+  Object.entries(FONTS).forEach(([key,f])=>{
+    const c = document.createElement("button");
+    c.className = "chip" + (state.theme.font===key ? " active" : "");
+    c.textContent = f.label;
+    c.style.fontFamily = f.stack;
+    c.onclick = ()=>{ state.theme.font = key; persist(); renderThemePickers(); renderPreview(); };
+    fontRow.appendChild(c);
+  });
+}
+
+/* stats */
+function renderStats(){
+  const box = document.getElementById("statsBox");
+  const links = state.links.filter(l=>l.type!=="header");
+  const total = links.reduce((a,l)=>a+(l.clicks||0),0);
+  if(total===0){ box.textContent = "No clicks yet. Click links in the preview to test."; return; }
+  const sorted = [...links].sort((a,b)=>(b.clicks||0)-(a.clicks||0));
+  box.innerHTML = `<div style="margin-bottom:8px;color:var(--ink);font-weight:700">${total} total clicks</div>` +
+    sorted.filter(l=>l.clicks>0).map(l=>{
+      const pct = Math.round((l.clicks/total)*100);
+      return `<div style="margin-bottom:6px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%">${escapeHtml(l.title||l.url||"Untitled")}</span><span>${l.clicks}</span>
+        </div>
+        <div style="height:6px;background:#f3f4f6;border-radius:3px"><div style="height:100%;width:${pct}%;background:#6366f1;border-radius:3px"></div></div>
+      </div>`;
+    }).join("");
+}
+function resetStats(){
+  state.links.forEach(l=>l.clicks=0);
+  persist(); renderStats(); renderLinks();
+  toast("Click counts reset");
+}
+
+/* ================= PUBLIC PAGE GENERATION ================= */
+function socialHref(s){
+  if(s.network==="email") return "mailto:"+s.url;
+  if(s.network==="phone") return "tel:"+s.url.replace(/\s/g,"");
+  if(s.network==="whatsapp" && !/^https?:/.test(s.url)) return "https://wa.me/"+s.url.replace(/[^\d]/g,"");
+  return /^https?:/.test(s.url) ? s.url : "https://"+s.url;
+}
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+}
+function normalizeHref(url){
+  return /^https?:|^mailto:|^tel:/.test(url) ? url : "https://"+url;
+}
+
+function buildPublicHtml(employeeOrState = state, {tracking=false} = {}){
+  const source = employeeOrState && employeeOrState.profile ? employeeOrState : state;
+  const t = THEMES[(source.theme && source.theme.preset) || state.theme.preset || "midnight"] || THEMES.midnight;
+  const bs = BTN_STYLES[(source.theme && source.theme.btnStyle) || state.theme.btnStyle || "soft"] || BTN_STYLES.soft;
+  const font = (FONTS[(source.theme && source.theme.font) || state.theme.font || "system"] || FONTS.system).stack;
+  const p = source.profile || {};
+  const links = Array.isArray(source.links) ? source.links : [];
+  const socials = Array.isArray(source.socials) ? source.socials : [];
+  const track = l => tracking ? ` data-track="${l.id}"` : "";
+
+  const avatarSrc = (p.avatarPath && !p.avatarPath.startsWith("http") && !p.avatarPath.startsWith("blob:")) ? `assets/${p.avatarPath}` : (p.avatar || "");
+  const itemsHtml = links.filter(l=>!l.hidden).map(l=>{
+    if(l.type==="header"){
+      return `<div class="sec">${escapeHtml(l.title)}</div>`;
+    }
+    if(l.type==="location"){
+      if(!l.title && !l.address) return "";
+      const addr = escapeHtml(l.address||"").replace(/\n/g,"<br>");
+      const logo = l.logoPath ? `<img class="lg" src="assets/${l.logoPath}" alt="">` : (l.logo ? `<img class="lg" src="${l.logo}" alt="">` : `<span class="lg emo">📍</span>`);
+      const dirBtn = l.url ? `<a class="dir" href="${escapeHtml(normalizeHref(l.url))}" target="_blank" rel="noopener"${track(l)}>Get Directions ↗</a>` : "";
+      return `<div class="card loc">
+        <div class="loc-head">${logo}<span class="tt">${escapeHtml(l.title||"Our Location")}</span></div>
+        ${addr ? `<p class="addr">${addr}</p>` : ""}
+        ${dirBtn}
+      </div>`;
+    }
+    if(l.type==="file"){
+      if(!l.file || (!l.file.data && !l.file.path && !l.filePath)) return "";
+      const fileHref = l.filePath ? `assets/${l.filePath}` : (l.file && l.file.path ? l.file.path : (l.file && l.file.data ? l.file.data : ""));
+      const logo = l.logoPath ? `<img class="lg" src="assets/${l.logoPath}" alt="">` : (l.logo ? `<img class="lg" src="${l.logo}" alt="">` : `<span class="lg emo">📄</span>`);
+      return `<a class="lnk" href="${escapeHtml(fileHref)}" download="${escapeHtml(l.file.name || "Document")}"${track(l)}>
+        ${logo}
+        <span class="tcol"><span class="tt">${escapeHtml(l.title||"Download")}</span><span class="dsc">${escapeHtml(l.file.name || "Document")} · ${fmtSize(l.file.size || 0)}</span></span>
+        <span class="ar">⬇</span>
+      </a>`;
+    }
+    /* regular link */
+    if(!l.url) return "";
+    const logo = l.logoPath ? `assets/${l.logoPath}` : logoSrc(l);
+    return `<a class="lnk" href="${escapeHtml(normalizeHref(l.url))}" target="_blank" rel="noopener"${track(l)}>
+      ${logo ? `<img class="lg" src="${logo}" alt="" loading="lazy">` : `<span class="lg emo">🔗</span>`}
+      <span class="tcol"><span class="tt">${escapeHtml(l.title || l.url)}</span>${l.desc ? `<span class="dsc">${escapeHtml(l.desc)}</span>` : ""}</span>
+      <span class="ar">›</span>
+    </a>`;
+  }).join("\n");
+
+  const socialsHtml = socials.filter(s=>s.url).map(s=>{
+    const n = SOCIAL_NETWORKS[s.network] || {icon:"🔗", label:s.network};
+    return `<a class="soc" href="${escapeHtml(socialHref(s))}" target="_blank" rel="noopener" title="${n.label}">${n.icon} ${escapeHtml(s.url)}</a>`;
+  }).join("");
+
+  const trackScript = tracking ? String.fromCharCode(60) + "script>\n"
+    + `
+  document.querySelectorAll("[data-track]").forEach(a=>{
+    a.addEventListener("click", e=>{ if(a.download) e.preventDefault(); parent.postMessage({linkhubClick:a.dataset.track}, "*"); });
+  });
+  ` + String.fromCharCode(60) + "/script>" : "";
+
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${escapeHtml(p.name || "My Links")}</title>
+<meta name="description" content="${escapeHtml(p.bio || "")}">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:${t.bg};background-attachment:fixed;font-family:${font};color:${t.ink};padding:52px 20px 40px;}
+.wrap{display:flex;flex-direction:column;align-items:center;}
+.profile{display:flex;flex-direction:column;align-items:center;text-align:center;}
+.av{width:100px;height:100px;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,.35);box-shadow:0 6px 24px rgba(0,0,0,.2);}
+.av-ph{width:100px;height:100px;border-radius:50%;background:rgba(127,127,127,.25);display:grid;place-items:center;font-size:40px;}
+h1{font-size:23px;font-weight:800;margin-top:16px;letter-spacing:-.01em;}
+.bio{font-size:14.5px;color:${t.sub};margin-top:7px;max-width:360px;line-height:1.55;}
+.socs{display:flex;gap:14px;margin-top:15px;font-size:22px;flex-wrap:wrap;justify-content:center;}
+.soc{text-decoration:none;transition:transform .15s;}
+.soc:hover{transform:scale(1.2);}
+.links{width:100%;max-width:500px;margin-top:30px;display:flex;flex-direction:column;gap:13px;}
+.sec{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:${t.sub};margin:16px 4px 0;}
+.lnk,.card{background:${t.btnBg};color:${t.btnInk};border:${t.btnBorder};border-radius:${bs.radius};box-shadow:${bs.shadow};backdrop-filter:blur(6px);}
+.lnk{display:flex;align-items:center;gap:14px;padding:13px 16px;text-decoration:none;transition:transform .15s;}
+.lnk:hover{transform:translateY(-2px) scale(1.01);}
+.lnk:active{transform:scale(.985);}
+.lg{width:40px;height:40px;border-radius:9px;object-fit:cover;flex-shrink:0;background:rgba(127,127,127,.15);}
+.lg.emo{display:grid;place-items:center;font-size:20px;}
+.tcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.tt{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;}
+.dsc{font-size:12.5px;color:${t.sub};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ar{opacity:.5;font-size:19px;}
+.card.loc{padding:16px 18px;}
+.loc-head{display:flex;align-items:center;gap:13px;}
+.addr{font-size:13.5px;color:${t.sub};line-height:1.6;margin:10px 2px 0;padding-left:53px;}
+.dir{display:inline-block;margin:12px 0 2px 53px;padding:8px 16px;border-radius:999px;background:${t.accent};color:#111;font-weight:800;font-size:13px;text-decoration:none;transition:transform .15s;}
+.dir:hover{transform:scale(1.05);}
+.foot{margin-top:44px;text-align:center;font-size:11.5px;color:${t.sub};opacity:.75;}
+@media(min-width:900px){
+  body{padding:72px 48px 56px;display:flex;justify-content:center;}
+  .wrap{flex-direction:row;align-items:flex-start;gap:72px;max-width:1020px;width:100%;}
+  .profile{flex:0 0 320px;position:sticky;top:72px;align-items:flex-start;text-align:left;}
+  .bio{max-width:none;}
+  .socs{justify-content:flex-start;}
+  .links{margin-top:0;flex:1;max-width:none;}
+  .sec:first-child{margin-top:0;}
+  .foot{position:fixed;bottom:20px;left:0;right:0;}
+}
+@media(max-width:899px){
+  .addr,.dir{padding-left:0;margin-left:0;}
+  .addr{text-align:left;}
+  .card.loc .addr{padding-left:53px;}
+  .card.loc .dir{margin-left:53px;}
+}
+</style></head><body>
+<div class="wrap">
+  <div class="profile">
+    ${avatarSrc ? `<img class="av" src="${avatarSrc}" alt="${escapeHtml(p.name || "Employee")}">` : `<div class="av-ph">👤</div>`}
+    <h1>${escapeHtml(p.name || "Your Name")}</h1>
+    ${p.bio ? `<p class="bio">${escapeHtml(p.bio)}</p>` : ""}
+    ${socialsHtml ? `<div class="socs">${socialsHtml}</div>` : ""}
+  </div>
+  <div class="links">
+${itemsHtml}
+  </div>
+</div>
+<div class="foot">${escapeHtml(p.name || "Made")} · ${new Date().getFullYear()}</div>
+${trackScript}
+${String.fromCharCode(60)}/body></html>`;
+}
+
+/* ================= PREVIEW ================= */
+let previewTimer, device = "mobile";
+function renderPreview(){
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(()=>{
+    const html = buildPublicHtml({tracking:true});
+    if(device==="mobile") document.getElementById("previewFrameM").srcdoc = html;
+    else document.getElementById("previewFrameD").srcdoc = html;
+  }, 120);
+}
+function setDevice(d){
+  device = d;
+  document.getElementById("devMobile").classList.toggle("active", d==="mobile");
+  document.getElementById("devDesktop").classList.toggle("active", d==="desktop");
+  document.getElementById("phoneFrame").style.display = d==="mobile" ? "" : "none";
+  document.getElementById("desktopFrame").style.display = d==="desktop" ? "" : "none";
+  if(d==="desktop") sizeDesktopViewport();
+  renderPreview();
+}
+function sizeDesktopViewport(){
+  const vp = document.getElementById("desktopViewport");
+  const w = vp.clientWidth || 900;
+  const scale = w / 1280;
+  const ifr = document.getElementById("previewFrameD");
+  ifr.style.transform = `scale(${scale})`;
+  vp.style.height = (800*scale) + "px";
+}
+window.addEventListener("resize", ()=>{ if(device==="desktop") sizeDesktopViewport(); });
+
+window.addEventListener("message", e=>{
+  if(e.data && e.data.linkhubClick){
+    const link = state.links.find(l=>l.id===e.data.linkhubClick);
+    if(link){ link.clicks = (link.clicks||0)+1; persist(); renderStats(); renderLinks(); }
+  }
+});
+
+/* ================= EXPORT / BACKUP ================= */
+function exportPage(){
+  const employee = selectedEmployeeId ? getEmployeeById(selectedEmployeeId) : null;
+  const exportState = employee ? employeeToEditorState(employee) : state;
+  const originalState = structuredClone(state);
+  state = exportState;
+  const html = buildPublicHtml();
+  const name = (state.profile.name || "my-links").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "my-links";
+  downloadFile(name + ".html", html, "text/html");
+  state = originalState;
+  renderEditor();
+  renderPreview();
+  toast("Exported! Upload this file anywhere to go live.");
+}
+function backupData(){
+  downloadFile("linkhub-backup.json", JSON.stringify(state, null, 2), "application/json");
+  toast("Backup downloaded");
+}
+function restoreData(input){
+  const file = input.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const data = JSON.parse(reader.result);
+      if(!data.profile || !data.links) throw new Error("bad file");
+      state = {...structuredClone(DEFAULT_STATE), ...data};
+      persist(); renderEditor(); renderPreview();
+      toast("Restored from backup");
+    }catch(e){ toast("That file doesn't look like a LinkHub backup"); }
+  };
+  reader.readAsText(file);
+  input.value = "";
+}
+function downloadFile(name, content, type){
+  const blob = new Blob([content], {type});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove("show"), 3200);
+}
+
+/* init */
+if(employees.length){
+  selectedEmployeeId = employees[0].id;
+  state = employeeToEditorState(employees[0]);
+}
+showDashboard();
+renderDashboard();
+</script>
+</body>
+</html>
